@@ -1,21 +1,16 @@
 # Montážní výzva ZRO
 
-Hotový soubor: **`Montážní výzva ZRO.html`** (jediný soubor, funguje offline po dvojkliku v Chrome/Edge).
+`Montážní výzva ZRO.html` je jediný samostatný soubor (HTML, CSS, JS, font Roboto a logo Roto jako base64). Funguje offline po dvojkliku v Chrome nebo Edge.
 
-- Okno Obsluha: otevři soubor normálně. Okno Obrazovka: tlačítko „Otevřít obrazovku“ (nebo stejný soubor s `#obrazovka`), pak ho přetáhni na TV a dej „Celá obrazovka“.
-- Tabulka: `#tabulka` (odkaz vpravo nahoře v Obsluze).
+Vychází z dodané první verze. Klíče v localStorage (`rotoZro.v1.data`, `live`, `set`, `rev`, `beat`) a jejich struktura jsou beze změny, uložená data zůstávají.
 
-## Logo Roto
-Logo nebylo dodáno, v souboru je zatím zástupný rámeček. Dva způsoby:
-1. Ulož soubor loga jako `src/logo.svg` (nebo `.png/.jpg/.webp`) a spusť `node build.mjs`. Vloží se beze změny jako data URI.
-2. Bez sestavování: Obsluha > Nastavení > Logo Roto, soubor se uloží v prohlížeči.
+Úpravy oproti první verzi:
+- klávesa tlačítka se zachytává (keydown i keyup, preventDefault) vždy mimo zadávání jmen, tedy i v klidovém stavu, aby omylem neklikla na tlačítko s fokusem;
+- konfety jsou pixelové čtverečky na mřížce (zlatá, Roto červená, bílá), ne deformované obdélníky;
+- font je jen Roboto bez záložního Arialu;
+- ukázková data jsou rozložená do dvou dnů, aby šel vyzkoušet filtr dnů.
 
-## Sestavení a testy
-- `node build.mjs`: složí `src/` (šablona, CSS, JS, font Roboto jako base64 woff2) do jednoho HTML.
-- `node test/verify.cjs`: kompletní ověření v headless Chrome se dvěma okny (Playwright).
-- `python3 test/check_xlsx.py export.xlsx expected-times.json`: otevře exportované .xlsx v openpyxl.
+## Testy
+- `node test/verify.cjs`: celé ověření v headless Chrome se dvěma okny (Playwright), `OUT=složka` pro stažené soubory.
+- `python3 test/check_xlsx.py export.xlsx expected.json`: otevře export v openpyxl.
 - `node test/screenshots.cjs`: screenshoty do `test/screenshots/`.
-
-## Data (localStorage, klíče `rotoZro.v1.*`)
-`players`, `rounds`, `results`, `state`, `draft`, `settings`, `hb`, `logo`.
-Font: Roboto (SIL OFL 1.1, `src/fonts/OFL-Roboto.txt`), subset Latin + Latin Extended-A, variabilní osy wght a wdth.
