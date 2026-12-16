@@ -6,7 +6,7 @@ const OUT = process.env.OUT || path.join(__dirname, 'out'); fs.mkdirSync(OUT, { 
 let fails = 0; const ok = (c, m) => { console.log((c ? '  OK    ' : '  CHYBA ') + m); if (!c) fails++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ls = (p, k) => p.evaluate(k => { const v = localStorage.getItem('rotoZro.v1.' + k); return v ? JSON.parse(v) : null; }, k);
-const GOLD = 'rgb(255, 211, 77)', SILVER = 'rgb(228, 232, 237)', BRONZE = 'rgb(229, 154, 104)', WHITE = 'rgb(255, 255, 255)';
+const GOLD = 'rgb(255, 211, 77)', SILVER = 'rgb(228, 232, 237)', BRONZE = 'rgb(229, 154, 104)', WHITE = 'rgb(243, 243, 241)';
 
 (async () => {
   const browser = await chromium.launch();
@@ -36,6 +36,7 @@ const GOLD = 'rgb(255, 211, 77)', SILVER = 'rgb(228, 232, 237)', BRONZE = 'rgb(2
   ok(await scr.locator('#hIdle').isVisible() && /Zkus to taky/i.test(await scr.locator('#hIdle').innerText()), 'Klidový stav: výzva „Zkus to taky“');
   ok(await scr.evaluate(() => document.fonts.check('900 20px Roboto') && getComputedStyle(document.body).fontFamily.replace(/"/g, '') === 'Roboto, sans-serif'), 'Font Roboto');
   ok(await scr.evaluate(() => !!document.querySelector('#vScr img[src^="data:image/svg"]')), 'Logo jako data URI na obrazovce');
+  ok(await scr.locator('#hRec').isVisible(), 'Bez rekordu: „Buď první v žebříčku“');
 
   console.log('\n[2] Klávesa se zachytává i v klidu (bez kliknutí na tlačítko s fokusem)');
   await ops.locator('#bSet').focus(); await ops.keyboard.press('Space'); await sleep(150);
@@ -60,6 +61,7 @@ const GOLD = 'rgb(255, 211, 77)', SILVER = 'rgb(228, 232, 237)', BRONZE = 'rgb(2
   ok(await ops.locator('#bStop').isDisabled(), 'Tlačítko Stop je do 2 s po startu zamčené');
   await sleep(2700);
   ok(/^\d\d:\d\d\.\d\d$/.test(await scr.locator('#sClk').innerText()) && await scr.locator('#hRun').isVisible(), 'Běžící čas mm:ss.cc na obrazovce');
+  ok(await scr.locator('#rRec').isHidden(), 'Bez rekordu se „Do rekordu“ neukazuje');
   await scr.keyboard.press('Space'); await sleep(350);
   const L = await ls(ops, 'live');
   ok(L.phase === 'stopped' && Math.abs(L.round.timeMs - 3400) < 600, 'Stop v okně Obrazovka (' + L.round.timeMs + ' ms)');
@@ -126,7 +128,15 @@ const GOLD = 'rgb(255, 211, 77)', SILVER = 'rgb(228, 232, 237)', BRONZE = 'rgb(2
   r = await rv(); ok(r.n === '2.' && r.col === SILVER && !r.rec, '2. místo stříbrně (' + r.n + ')');
   await round('Bronzový Hráč', 8000);
   r = await rv(); ok(r.n === '3.' && r.col === BRONZE, '3. místo bronzově (' + r.n + ')');
-  await round('Bílý Hráč', 11000);
+  await next(); await fill(['Bílý Hráč', 'bily@x.cz'], null); await prep();
+  await ops.keyboard.press('Space'); await sleep(3000 + 1000);
+  const d1t = await scr.locator('#rRecT').innerText();
+  ok(await scr.locator('#rRec').isVisible() && !/out/.test(await scr.locator('#rRec').getAttribute('class')), 'Do rekordu: zbývá ' + d1t);
+  await sleep(1000); const d2t = await scr.locator('#rRecT').innerText();
+  ok(d2t < d1t && Number(await scr.evaluate(() => getComputedStyle(document.querySelector('#rSeg')).getPropertyValue('--n'))) < 20, 'Do rekordu odpočítává (' + d1t + ' → ' + d2t + ') a lišta ubývá');
+  await sleep(3500);
+  ok(await scr.locator('#rRecT').innerText() === '00:00.00' && /out/.test(await scr.locator('#rRec').getAttribute('class')), 'Po překročení rekordu 00:00.00 a zhasnutá lišta');
+  await sleep(11000 - 5500); await scr.keyboard.press('Space'); await sleep(250); await ops.click('#w0'); await sleep(800);
   r = await rv(); ok(r.n === '5.' && r.col === WHITE, '5. místo bíle (' + r.n + ')');
   const top = await scr.locator('#sTop .tm').allInnerTexts();
   ok(top.length === 5 && top.every((x, i) => !i || top[i - 1] <= x), 'Top 5 seřazena od nejrychlejšího: ' + top.join(' '));
@@ -198,7 +208,11 @@ const GOLD = 'rgb(255, 211, 77)', SILVER = 'rgb(228, 232, 237)', BRONZE = 'rgb(2
   ok(await np.locator('#pArmed').isVisible(), 'Aplikace běží dál v paměti');
   await nc.close();
 
-  console.log('\n[13] Síť a konzole');
+  console.log('\n[13] Rozložení obrazovky (test/layout.cjs)');
+  const lay = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'layout.cjs')], { encoding: 'utf8' });
+  ok(lay.status === 0, 'Nic se nepřekrývá ani nepřetéká' + (lay.status ? ':\n' + lay.stdout : ''));
+
+  console.log('\n[14] Síť a konzole');
   ok(reqs.length === 0, 'Žádné síťové požadavky' + (reqs.length ? ': ' + reqs.join(', ') : ''));
   ok(errors.length === 0, 'Žádné chyby ani varování v konzoli' + (errors.length ? ': ' + errors.join(' || ') : ''));
   await browser.close();
