@@ -25,6 +25,11 @@ button,input{font:inherit;color:inherit}
 </style>
 </head>
 <body class="op">
+<div id="oldBr" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;padding:8vh 8vw;background:#0A0A0C;color:#F3F3F1;font:700 4vh/1.35 sans-serif">Tento prohlížeč je na Montážní výzvu příliš starý.<br><br><span style="font-weight:400;color:#BCBDBC">Na displeji aktualizujte Google Chrome (nebo Android System WebView) a adresu otevřete znovu, případně ji otevřete v jiném prohlížeči.</span></div>
+<script>
+(function () { var ok = false; try { ok = !!(window.CSS && CSS.supports && CSS.supports('inset', '0') && CSS.supports('width', 'min(1px, 2px)')); new Function('a', 'return a ?? 1'); } catch (e) { ok = false; }
+  if (!ok) document.getElementById('oldBr').style.display = 'block'; })();
+</script>
 
 <div id="vOp">
 <style>
@@ -42,7 +47,7 @@ button,input{font:inherit;color:inherit}
 .set{border-bottom:1px solid var(--g4);background:var(--tint);padding:4px max(16px,3vw)}
 .set>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;max-width:1180px;margin:0 auto;padding:10px 0;border-bottom:1px solid var(--g4)}
 .set>div:last-child{border-bottom:0}
-.set b{display:block;font-size:15px}.set small{display:block;color:var(--g2);font-size:13px}
+.set b{display:block;font-size:15px}.set .url{font-size:20px;letter-spacing:.01em;-webkit-user-select:all;user-select:all}.set small{display:block;color:var(--g2);font-size:13px}
 .seg{display:inline-flex}.seg .btn+.btn{margin-left:-1px}.seg .btn.on{background:var(--ink);color:#fff}
 @media (max-width:640px){.top{padding:6px 12px}.brand img{height:30px}.brand b{font-size:15px;padding-left:10px}.nav{width:100%;justify-content:space-between}.lnk{padding:0 6px;font-size:14px}.tabl{margin-left:0;padding:0 12px}}
 .demo{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 12px;padding:4px 16px;background:#FFF1CC;font-size:14px}
@@ -60,6 +65,7 @@ button,input{font:inherit;color:inherit}
 <section class="set" id="set" hidden>
   <div><span><b>Tlačítko start a stop</b><small id="keyTxt">Mezerník</small></span><button type="button" class="btn" id="bLearn">Nastavit USB tlačítko</button></div>
   <div><span><b>Jména na obrazovce</b><small>Zkráceně ukáže jen iniciálu příjmení.</small></span><span class="seg"><button type="button" class="btn" data-nm="short">Jan N.</button><button type="button" class="btn" data-nm="full">Jan Novák</button></span></div>
+  <div id="netRow" hidden><span><b>Displej v síti</b><small>Tuto adresu otevři v prohlížeči na displeji (stejná Wi-Fi jako notebook).</small><small id="netMore"></small></span><b class="url" id="netUrl"></b></div>
   <div><span><b>Ukázková data</b><small>Na vyzkoušení vzhledu. Před akcí je smaž.</small></span><button type="button" class="btn" id="bDemo">Načíst ukázku</button></div>
 </section>
 <div class="demo" id="demoOp" hidden>V žebříčku jsou ukázková data.<button type="button" class="lnk" data-demodel>Smazat ukázku</button></div>
@@ -319,6 +325,7 @@ position:fixed;inset:0;overflow:hidden;background:var(--bg);color:var(--txt);fon
 .rvt span{font-variant-numeric:tabular-nums}
 .rvr{margin-top:var(--sp2);font-size:var(--t3);line-height:1;font-weight:900;font-stretch:75%;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);animation:zoom .3s steps(3,end) .45s both}
 #fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lost{position:fixed;left:50%;bottom:var(--sp4);z-index:8;transform:translateX(-50%);padding:var(--sp1) var(--sp3);background:var(--panel);border:2px solid var(--off);font-size:var(--t1);line-height:1.2;font-weight:700;color:var(--mut);white-space:nowrap}
 .sctl{position:fixed;top:12px;right:12px;z-index:10;display:flex;gap:8px;opacity:0;pointer-events:none;transition:opacity .2s}
 #vScr.ctl .sctl{opacity:1;pointer-events:auto}
 .sctl button,.sctl a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid rgba(255,255,255,.35);background:rgba(10,10,12,.9);color:#fff;font:600 14px var(--f);text-decoration:none;cursor:pointer}
@@ -364,6 +371,7 @@ position:fixed;inset:0;overflow:hidden;background:var(--bg);color:var(--txt);fon
   <p class="rvt"><b id="rvName"></b><span id="rvTime"></span></p>
   <p class="rvr" id="rvRec" hidden>Nový rekord!</p>
 </div>
+<p class="lost" id="sLost" hidden>Čekám na spojení s notebookem…</p>
 <div class="sctl"><button type="button" id="bFull">Celá obrazovka</button><a href="#">Obsluha</a></div>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
@@ -374,7 +382,10 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const K = {data: 'rotoZro.v1.data', live: 'rotoZro.v1.live', set: 'rotoZro.v1.set', rev: 'rotoZro.v1.rev', beat: 'rotoZro.v1.beat'};
 const COUNT = 3000, GUARD = 2000, REVEAL = 8000, HILITE = 20000;
-const now = () => performance.timeOrigin + performance.now();
+const NET = /^https?:$/.test(location.protocol);            // spuštěno přes Spustit.bat (server na notebooku)
+const REMOTE = NET && /^\/tv\/?$/.test(location.pathname);    // displej v síti: jen zobrazuje
+const clk = {off: 0, ok: false, s: []};                         // posun hodin vůči notebooku
+const now = () => performance.timeOrigin + performance.now() + clk.off;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 const str = (v, n) => String(v ?? '').slice(0, n);
@@ -401,7 +412,7 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = fal
 
 /* ---------- uložení v prohlížeči ---------- */
 let LS = null;
-try { LS = window.localStorage; LS.setItem('rotoZro.t', '1'); LS.removeItem('rotoZro.t'); } catch (e) { LS = null; }
+try { LS = REMOTE ? null : window.localStorage; if (LS) { LS.setItem('rotoZro.t', '1'); LS.removeItem('rotoZro.t'); } } catch (e) { LS = null; }
 function rd(k) { if (!LS) return null; try { const v = LS.getItem(k); return v == null ? null : JSON.parse(v); } catch (e) { return null; } }
 let warned = false;
 function wr(k, v) { if (!LS) return; try { LS.setItem(k, JSON.stringify(v)); } catch (e) { if (!warned) { warned = true; toast('Data se nepodařilo uložit do prohlížeče. Udělej export do Excelu.'); } } }
@@ -433,16 +444,66 @@ S = {data: normData(null), live: blankLive(), set: defSet(), rev: 0};
 function load() { const d = rd(K.data), l = rd(K.live), s = rd(K.set), r = rd(K.rev); if (d) S.data = normData(d); if (l) S.live = normLive(l); if (s) S.set = normSet(s); if (typeof r === 'number') S.rev = r; }
 function adopt(s) { S = {data: normData(s.data), live: normLive(s.live), set: normSet(s.set), rev: num(s.rev) || 0}; }
 function mutate(fn) {
+  if (REMOTE) return false;
   const r = rd(K.rev);
   if (typeof r === 'number' && r > S.rev) load();
   if (fn(S) === false) return false;
   S.rev = Math.max(S.rev, typeof r === 'number' ? r : 0) + 1;
   wr(K.data, S.data); wr(K.live, S.live); wr(K.set, S.set); wr(K.rev, S.rev);
   if (bc) { try { bc.postMessage({t: 'state', s: S}); } catch (e) {} }
-  render();
+  render(); netPush();
   return true;
 }
-function sync() { const r = rd(K.rev); if (typeof r === 'number' && r > S.rev) { load(); render(); } }
+function sync() { if (REMOTE) return; const r = rd(K.rev); if (typeof r === 'number' && r > S.rev) { load(); render(); } }
+
+/* ---------- síť: notebook → displej (jen při spuštění přes Spustit.bat) ---------- */
+const net = {seq: -1, rev: -1, pushing: false, again: false, okAt: 0, urls: []};
+function netReq(method, path, body, cb) {
+  const x = new XMLHttpRequest(), t0 = performance.timeOrigin + performance.now();
+  x.open(method, path, true); x.timeout = 3000;
+  x.onload = () => { let j = null; try { j = JSON.parse(x.responseText); } catch (e) {} if (j && typeof j.now === 'number') { net.okAt = Date.now(); clockSample(t0, performance.timeOrigin + performance.now(), j.now); } cb(j); };
+  x.onerror = x.ontimeout = () => cb(null);
+  if (body != null) x.setRequestHeader('Content-Type', 'application/json');
+  x.send(body == null ? null : body);
+}
+// posun hodin: vzorek s nejkratší odezvou z posledních 20; během měření se posun obsluhy nemění
+function clockSample(t0, t1, srv) {
+  clk.s.push({rtt: t1 - t0, est: srv - (t0 + t1) / 2}); if (clk.s.length > 20) clk.s.shift();
+  const best = clk.s.reduce((a, b) => b.rtt < a.rtt ? b : a), d = best.est - clk.off;
+  if (!clk.ok) { clk.off = best.est; clk.ok = true; return; }
+  if (REMOTE) clk.off += Math.abs(d) > 500 ? d : Math.max(-4, Math.min(4, d));
+  else if (S.live.phase !== 'running' && Math.abs(d) > 15) clk.off = best.est;
+}
+// na displej jdou jen jména a časy, kontakty zůstávají v notebooku
+function pubState() {
+  const strip = p => p && {cid: p.cid, name: p.name, contact: '', consent: false};
+  const L = S.live, R = L.round;
+  return JSON.stringify({rev: S.rev, set: {names: S.set.names},
+    live: {phase: L.phase, reveal: L.reveal, round: R && {id: R.id, players: [strip(R.players[0]), strip(R.players[1])], goTs: R.goTs, stopTs: R.stopTs, timeMs: R.timeMs, entryId: R.entryId}},
+    data: {entries: S.data.entries, contestants: S.data.contestants.map(c => ({cid: c.cid, name: c.name, contact: '', consent: false, ts: c.ts, demo: c.demo}))}});
+}
+function netPush() {
+  if (!NET || REMOTE) return;
+  if (net.pushing) { net.again = true; return; }
+  net.pushing = true;
+  netReq('POST', '/api/state', pubState(), j => { net.pushing = false; if (j) { net.seq = j.seq; net.rev = j.rev; } if (net.again) { net.again = false; netPush(); } });
+}
+function netPoll() {
+  netReq('GET', '/api/state?seq=' + net.seq + (REMOTE ? '&scr=1' : ''), null, j => {
+    if (j) {
+      if (REMOTE) { if (j.state && j.seq !== net.seq) { net.seq = j.seq; adopt(j.state); render(); } }
+      else { if (j.rev !== S.rev && !net.pushing) netPush(); if (j.scrAge >= 0) beatAt = Math.max(beatAt, Date.now() - j.scrAge); }
+    }
+    setTimeout(netPoll, REMOTE ? 200 : 1000);
+  });
+}
+function netInfo() {
+  netReq('GET', '/api/info', null, j => {
+    if (j && j.urls) net.urls = j.urls;
+    $('#netRow').hidden = !net.urls.length; setText('#netUrl', net.urls[0] || '');
+    $('#netMore').textContent = net.urls.length > 1 ? 'Jiná síť: ' + net.urls.slice(1).join(', ') : '';
+  });
+}
 
 /* ---------- pomocné ---------- */
 function fmt(ms) { ms = Math.max(0, Math.floor(ms || 0)); const m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60, c = Math.floor(ms / 10) % 100; return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + '.' + String(c).padStart(2, '0'); }
@@ -480,7 +541,7 @@ function choose(i) {
     if (L.phase !== 'stopped' || !R || R.timeMs == null || !R.players[i]) return false;
     const w = R.players[i], o = R.players[1 - i];
     const e = {id: uid(), round: R.id, cid: w.cid, name: w.name, ms: R.timeMs, ts: Date.now(), oid: o ? o.cid : null, oname: o ? o.name : '', demo: false};
-    s.data.entries.push(e); R.entryId = e.id; L.phase = 'result'; L.reveal = {id: e.id, at: Date.now()};
+    s.data.entries.push(e); R.entryId = e.id; L.phase = 'result'; L.reveal = {id: e.id, at: now()};
   });
 }
 function undo() { mutate(s => { const L = s.live, R = L.round; if (L.phase !== 'result' || !R) return false; s.data.entries = s.data.entries.filter(e => e.id !== R.entryId); R.entryId = null; L.phase = 'stopped'; L.reveal = null; }); }
@@ -609,7 +670,7 @@ function renderScr() {
   renderTop5(); renderReveal();
 }
 function renderTop5() {
-  const rv = S.live.reveal, hi = rv && Date.now() - rv.at < HILITE ? rv.id : '';
+  const rv = S.live.reveal, hi = rv && now() - rv.at < HILITE ? rv.id : '';
   const top = ranked().slice(0, 5);
   const sig = top.map(e => e.id + e.ms + e.name).join('|') + '#' + hi + S.set.names;
   if (sig === topSig) return;
@@ -618,7 +679,7 @@ function renderTop5() {
 }
 function renderReveal() {
   const L = S.live, rv = L.reveal, e = rv && S.data.entries.find(x => x.id === rv.id);
-  const show = !!(e && (L.phase === 'result' || L.phase === 'idle') && Date.now() - rv.at < REVEAL);
+  const show = !!(e && (L.phase === 'result' || L.phase === 'idle') && now() - rv.at < REVEAL);
   const box = $('#sRv');
   if (!show) { box.hidden = true; rvShown = null; return; }
   if (rvShown === rv.id) return;
@@ -804,7 +865,7 @@ let beatTimer = 0;
 function beat() { beatAt = Date.now(); wr(K.beat, beatAt); if (bc) { try { bc.postMessage({t: 'beat'}); } catch (e) {} } }
 function route() {
   const h = location.hash.replace('#', '');
-  view = h === 'obrazovka' ? 'scr' : h === 'tabulka' ? 'tab' : 'op';
+  view = REMOTE || h === 'obrazovka' ? 'scr' : h === 'tabulka' ? 'tab' : 'op';
   $('#vOp').hidden = view !== 'op'; $('#vTab').hidden = view !== 'tab'; $('#vScr').hidden = view !== 'scr';
   document.body.className = view;
   clearInterval(beatTimer); beatTimer = 0;
@@ -905,11 +966,13 @@ $('#bFull').addEventListener('click', async () => {
 });
 document.addEventListener('fullscreenchange', () => { $('#bFull').textContent = document.fullscreenElement ? 'Ukončit celou obrazovku' : 'Celá obrazovka'; });
 
+function netLost() { $('#sLost').hidden = Date.now() - net.okAt < 3000; }
+
 /* ---------- start ---------- */
 function boot(hot) {
-  load();
+  if (!REMOTE) load();
   if (!LS && hot && hot.data) adopt(hot);
-  try {
+  if (!REMOTE) try {
     bc = new BroadcastChannel('rotoZro.v1');
     bc.onmessage = e => { const m = e.data || {}; if (m.t === 'state' && m.s && num(m.s.rev) > S.rev) { adopt(m.s); render(); } else if (m.t === 'beat') beatAt = Date.now(); };
   } catch (e) { bc = null; }
@@ -925,7 +988,9 @@ function boot(hot) {
   if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(n => { dlNs = n; }).catch(() => { dlNs = null; });
   route();
   requestAnimationFrame(frame);
-  if (!LS) toast('Prohlížeč tady data neukládá. Po zavření zmizí, proto průběžně exportuj.');
+  if (NET) { netPoll(); if (!REMOTE) { netPush(); netInfo(); setInterval(netInfo, 15000); } }
+  if (REMOTE) { $('.sctl a').hidden = true; setInterval(netLost, 1000); }
+  if (!LS && !REMOTE) toast('Prohlížeč tady data neukládá. Po zavření zmizí, proto průběžně exportuj.');
 }
 const H = window.claude && window.claude.hot;
 if (H && typeof H.ready === 'function') H.ready(boot); else boot(H && H.data ? H.data : {});
