@@ -29,11 +29,21 @@ Notebook spustí malý server (`server.ps1`, je ve Windows vestavěný v PowerSh
 - při výpadku displej ukáže „Čekám na spojení s notebookem…“ a po obnovení se připojí sám;
 - `Povolit displej (jednou).bat` přidá pravidlo do Windows firewallu (port 8765), kdyby displej notebook neviděl.
 
+## Displej přes internet (bez čehokoli na notebooku)
+Pro firemní notebook, kde nejde spouštět skripty. Notebook jen otevře webovou stránku, displej otevře tutéž adresu s `/tv`.
+- Displej ukáže 10znakový **kód**, ten se jednou opíše v Obsluze (Nastavení → Displej přes internet). Kód i displej si ho pamatují.
+- Přes internet jde jen **zašifrovaný** balík (AES-GCM, klíč vzniká z kódu a na server se neposílá). Server neví, co přenáší; vidí jen náhodné číslo místnosti. Kontakty soutěžících notebook neopustí vůbec, na displej jdou jen jména a časy.
+- Přenosník (`web/netlify/functions/relay.mjs`) je malá funkce na Netlify, balík v něm vyprší po 36 hodinách. Smazáním webu na Netlify zmizí i všechna uložená data.
+- Hodiny displeje se srovnávají s přenosníkem, stopky na obou zařízeních běží stejně i při posunutých hodinách.
+- Nasazení: `python3 tools/build_web.py`, pak nasadit složku `web` na Netlify (`netlify deploy --prod --dir public --functions netlify/functions`). Adresa webu je v konstantě `RELAY` v HTML.
+- Test: `node test/internet.cjs` (místní napodobenina webu) nebo `BASE=https://adresa-webu node test/internet.cjs` (ostrý web).
+
 Data pod `http://localhost:8765` jsou v prohlížeči oddělená od dat při otevření souboru dvojklikem; přenesou se zálohou JSON (Tabulka → Záloha / Obnovit). Dvojklik na HTML soubor funguje dál jako dřív (bez displeje v síti).
 
 ## Testy
 - `node test/verify.cjs`: celé ověření v headless Chrome se dvěma okny (Playwright), `OUT=složka` pro stažené soubory.
 - `python3 test/check_xlsx.py export.xlsx expected.json`: otevře export v openpyxl.
 - `node test/layout.cjs`: rozložení obrazovky ve 14 rozlišeních a všech stavech (spouští ho i `verify.cjs`).
+- `node test/internet.cjs`: notebook a displej přes přenosník na webu (spárování kódem, šifrování, soukromí, hodiny).
 - `PWSH=cesta/k/pwsh node test/sit.cjs`: notebook a displej v síti přes server.ps1 (zpoždění, souhlas stopek při posunutých hodinách displeje, soukromí, výpadek).
 - `node test/screenshots.cjs`: screenshoty do `test/screenshots/`.
